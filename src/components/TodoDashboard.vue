@@ -5,26 +5,29 @@
 
     <div class="add-task-section">
       <input 
-        v-model="newTask" 
-        @keyup.enter="addTask"
+        v-model="newTaskText" 
+        @keyup.enter="handleAddTask"
         placeholder="Enter a new task..."
         class="input task-input"
       />
-      <button @click="addTask" class="btn btn-primary">Add Task</button>
+      <button @click="handleAddTask" class="btn btn-primary">Add Task</button>
     </div>
 
     <div class="tasks-container">
       <h2>Your Tasks</h2>
-      <p class="drag-hint" v-if="tasks.length > 1">💡 Drag and drop tasks to prioritize them</p>
-      <div v-if="tasks.length === 0" class="empty-state">
+      <p class="drag-hint" v-if="todoStore.tasks.length > 1">💡 Drag and drop tasks to prioritize them</p>
+      <div v-if="todoStore.tasks.length === 0" class="empty-state">
         <p>No tasks yet. Add one to get started!</p>
       </div>
       <ul v-else class="task-list">
         <li 
-          v-for="(task, index) in tasks" 
+          v-for="(task, index) in todoStore.tasks" 
           :key="task.id" 
           class="task-item"
-          :class="{ dragging: draggedIndex === index, 'drag-over': dragOverIndex === index }"
+          :class="{ 
+            dragging: todoStore.draggedIndex === index, 
+            'drag-over': todoStore.dragOverIndex === index 
+          }"
           draggable="true"
           @dragstart="handleDragStart(index, $event)"
           @dragend="handleDragEnd"
@@ -33,30 +36,31 @@
           @drop="handleDrop(index)"
         >
           <div class="drag-handle">⋮⋮</div>
-          <div v-if="editingId !== task.id" class="task-view">
+          <div v-if="todoStore.editingId !== task.id" class="task-view">
             <input 
               type="checkbox" 
-              v-model="task.completed"
+              :checked="task.completed"
+              @change="todoStore.toggleComplete(task.id)"
               class="task-checkbox"
             />
             <span :class="{ 'text-completed': task.completed }" class="task-text">
               {{ task.text }}
             </span>
             <div class="task-actions">
-              <button @click="startEdit(task)" class="btn btn-sm btn-secondary">Edit</button>
-              <button @click="deleteTask(task.id)" class="btn btn-sm btn-danger">Delete</button>
+              <button @click="todoStore.startEdit(task)" class="btn btn-sm btn-secondary">Edit</button>
+              <button @click="todoStore.deleteTask(task.id)" class="btn btn-sm btn-danger">Delete</button>
             </div>
           </div>
           <div v-else class="task-edit">
             <input 
-              v-model="editText"
-              @keyup.enter="saveEdit(task.id)"
-              @keyup.esc="cancelEdit"
+              v-model="todoStore.editText"
+              @keyup.enter="todoStore.saveEdit(task.id)"
+              @keyup.esc="todoStore.cancelEdit"
               class="input task-input-edit"
               ref="editInput"
             />
-            <button @click="saveEdit(task.id)" class="btn btn-sm btn-primary">Save</button>
-            <button @click="cancelEdit" class="btn btn-sm text-muted">Cancel</button>
+            <button @click="todoStore.saveEdit(task.id)" class="btn btn-sm btn-primary">Save</button>
+            <button @click="todoStore.cancelEdit" class="btn btn-sm text-muted">Cancel</button>
           </div>
         </li>
       </ul>
@@ -65,52 +69,49 @@
 </template>
 
 <script>
-import { useTodos } from '@/composables/useTodos'
-import { useDragDrop } from '@/composables/useDragDrop'
+import { ref } from 'vue'
+import { useTodoStore } from '@/stores/todoStore'
 import { focusElement } from '@/utils/helpers'
 
 export default {
   name: 'TodoDashboard',
   setup() {
-    const {
-      tasks,
-      newTask,
-      editingId,
-      editText,
-      addTask,
-      startEdit: originalStartEdit,
-      saveEdit,
-      cancelEdit,
-      deleteTask
-    } = useTodos()
+    const todoStore = useTodoStore()
+    const newTaskText = ref('')
 
-    const {
-      draggedIndex,
-      dragOverIndex,
-      handleDragStart,
-      handleDragEnd,
-      handleDragOver,
-      handleDragLeave,
-      handleDrop
-    } = useDragDrop(tasks)
+    const handleAddTask = () => {
+      todoStore.addTask(newTaskText.value)
+      newTaskText.value = ''
+    }
 
-    // Wrap startEdit to include focus logic
-    const startEdit = (task) => {
-      originalStartEdit(task)
+    const handleDragStart = (index, event) => {
+      todoStore.setDraggedIndex(index)
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/html', event.target.innerHTML)
+    }
+
+    const handleDragEnd = () => {
+      todoStore.clearDragState()
+    }
+
+    const handleDragOver = (index) => {
+      if (todoStore.draggedIndex !== null && todoStore.draggedIndex !== index) {
+        todoStore.setDragOverIndex(index)
+      }
+    }
+
+    const handleDragLeave = () => {
+      todoStore.setDragOverIndex(null)
+    }
+
+    const handleDrop = (dropIndex) => {
+      todoStore.reorderTasks(todoStore.draggedIndex, dropIndex)
     }
 
     return {
-      tasks,
-      newTask,
-      editingId,
-      editText,
-      addTask,
-      startEdit,
-      saveEdit,
-      cancelEdit,
-      deleteTask,
-      draggedIndex,
-      dragOverIndex,
+      todoStore,
+      newTaskText,
+      handleAddTask,
       handleDragStart,
       handleDragEnd,
       handleDragOver,
@@ -119,7 +120,7 @@ export default {
     }
   },
   updated() {
-    if (this.editingId !== null) {
+    if (this.todoStore.editingId !== null) {
       focusElement(this.$nextTick, this.$refs.editInput, 0)
     }
   }
