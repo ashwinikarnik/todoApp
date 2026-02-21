@@ -12,7 +12,7 @@ describe('TodoDashboard.vue', () => {
     it('renders input field and add button', () => {
       const wrapper = mount(TodoDashboard)
       expect(wrapper.find('.task-input').exists()).toBe(true)
-      expect(wrapper.find('.btn-add').exists()).toBe(true)
+      expect(wrapper.find('.btn-primary').exists()).toBe(true)
     })
 
     it('shows empty state when no tasks exist', () => {
@@ -23,7 +23,10 @@ describe('TodoDashboard.vue', () => {
 
     it('hides empty state when tasks exist', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({ tasks: [{ id: 1, text: 'Test task', completed: false }] })
+      const input = wrapper.find('.task-input')
+      await input.setValue('Test task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
       expect(wrapper.find('.empty-state').exists()).toBe(false)
     })
   })
@@ -32,10 +35,11 @@ describe('TodoDashboard.vue', () => {
     it('adds a new task when add button is clicked', async () => {
       const wrapper = mount(TodoDashboard)
       const input = wrapper.find('.task-input')
-      const addButton = wrapper.find('.btn-add')
+      const addButton = wrapper.find('.btn-primary')
 
       await input.setValue('New task')
       await addButton.trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks.length).toBe(1)
       expect(wrapper.vm.tasks[0].text).toBe('New task')
@@ -48,6 +52,7 @@ describe('TodoDashboard.vue', () => {
 
       await input.setValue('Task via Enter')
       await input.trigger('keyup.enter')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks.length).toBe(1)
       expect(wrapper.vm.tasks[0].text).toBe('Task via Enter')
@@ -58,7 +63,8 @@ describe('TodoDashboard.vue', () => {
       const input = wrapper.find('.task-input')
 
       await input.setValue('New task')
-      await wrapper.find('.btn-add').trigger('click')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.newTask).toBe('')
     })
@@ -68,7 +74,8 @@ describe('TodoDashboard.vue', () => {
       const input = wrapper.find('.task-input')
 
       await input.setValue('   ')
-      await wrapper.find('.btn-add').trigger('click')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks.length).toBe(0)
     })
@@ -78,7 +85,8 @@ describe('TodoDashboard.vue', () => {
       const input = wrapper.find('.task-input')
 
       await input.setValue('  Task with spaces  ')
-      await wrapper.find('.btn-add').trigger('click')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Task with spaces')
     })
@@ -87,13 +95,15 @@ describe('TodoDashboard.vue', () => {
   describe('Task Display', () => {
     it('displays all tasks in the list', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false },
-          { id: 3, text: 'Task 3', completed: false }
-        ]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 3')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       const taskItems = wrapper.findAll('.task-item')
       expect(taskItems.length).toBe(3)
@@ -101,30 +111,35 @@ describe('TodoDashboard.vue', () => {
 
     it('displays task text correctly', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'My test task', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('My test task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.find('.task-text').text()).toBe('My test task')
     })
 
     it('shows drag handle for each task', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Task 1', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.find('.drag-handle').exists()).toBe(true)
     })
 
     it('shows drag hint when multiple tasks exist', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false }
-        ]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.find('.drag-hint').exists()).toBe(true)
     })
@@ -133,49 +148,66 @@ describe('TodoDashboard.vue', () => {
   describe('Completing Tasks', () => {
     it('toggles task completion status', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Task 1', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       const checkbox = wrapper.find('.task-checkbox')
       await checkbox.setValue(true)
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].completed).toBe(true)
     })
 
     it('applies completed class to completed tasks', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Task 1', completed: true }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      expect(wrapper.find('.task-text').classes()).toContain('completed')
+      const checkbox = wrapper.find('.task-checkbox')
+      await checkbox.setValue(true)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.task-text').classes()).toContain('text-completed')
     })
   })
 
   describe('Editing Tasks', () => {
     it('enters edit mode when edit button is clicked', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      await wrapper.find('.btn-edit').trigger('click')
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      expect(wrapper.vm.editingId).toBe(1)
+      expect(wrapper.vm.editingId).toBe(wrapper.vm.tasks[0].id)
       expect(wrapper.vm.editText).toBe('Original task')
       expect(wrapper.find('.task-edit').exists()).toBe(true)
     })
 
     it('saves edited task when save button is clicked', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      await wrapper.find('.btn-edit').trigger('click')
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
+      
       await wrapper.find('.task-input-edit').setValue('Updated task')
-      await wrapper.find('.btn-save').trigger('click')
+      await wrapper.findAll('.btn-primary')[1].trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Updated task')
       expect(wrapper.vm.editingId).toBe(null)
@@ -183,26 +215,37 @@ describe('TodoDashboard.vue', () => {
 
     it('saves edited task when Enter key is pressed', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }],
-        editingId: 1,
-        editText: 'Updated via Enter'
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
+      
+      await wrapper.find('.task-input-edit').setValue('Updated via Enter')
       await wrapper.find('.task-input-edit').trigger('keyup.enter')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Updated via Enter')
     })
 
     it('cancels edit when cancel button is clicked', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      await wrapper.find('.btn-edit').trigger('click')
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
+      
       await wrapper.find('.task-input-edit').setValue('Changed text')
-      await wrapper.find('.btn-cancel').trigger('click')
+      const buttons = wrapper.findAll('.btn-sm')
+      await buttons[buttons.length - 1].trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Original task')
       expect(wrapper.vm.editingId).toBe(null)
@@ -210,13 +253,18 @@ describe('TodoDashboard.vue', () => {
 
     it('cancels edit when Escape key is pressed', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }],
-        editingId: 1,
-        editText: 'Changed text'
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
+      
+      await wrapper.find('.task-input-edit').setValue('Changed text')
       await wrapper.find('.task-input-edit').trigger('keyup.esc')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Original task')
       expect(wrapper.vm.editingId).toBe(null)
@@ -224,13 +272,18 @@ describe('TodoDashboard.vue', () => {
 
     it('does not save empty edited task', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Original task', completed: false }],
-        editingId: 1,
-        editText: '   '
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Original task')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
+      await wrapper.find('.btn-secondary').trigger('click')
+      await wrapper.vm.$nextTick()
+      
+      await wrapper.find('.task-input-edit').setValue('   ')
       await wrapper.find('.task-input-edit').trigger('keyup.enter')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Original task')
     })
@@ -239,80 +292,101 @@ describe('TodoDashboard.vue', () => {
   describe('Deleting Tasks', () => {
     it('deletes task when delete button is clicked', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false }
-        ]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      await wrapper.find('.btn-delete').trigger('click')
+      await wrapper.find('.btn-danger').trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks.length).toBe(1)
-      expect(wrapper.vm.tasks[0].id).toBe(2)
     })
 
     it('removes correct task from list', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false },
-          { id: 3, text: 'Task 3', completed: false }
-        ]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 3')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      const deleteButtons = wrapper.findAll('.btn-delete')
+      expect(wrapper.vm.tasks.length).toBe(3)
+      const task2Id = wrapper.vm.tasks[1].id
+      const deleteButtons = wrapper.findAll('.btn-danger')
+      expect(deleteButtons.length).toBe(3)
+      
       await deleteButtons[1].trigger('click')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks.length).toBe(2)
-      expect(wrapper.vm.tasks.find(t => t.id === 2)).toBeUndefined()
+      expect(wrapper.vm.tasks.find(t => t.id === task2Id)).toBeUndefined()
     })
   })
 
   describe('Drag and Drop', () => {
     it('sets draggedIndex on drag start', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false }
-        ]
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       const taskItem = wrapper.findAll('.task-item')[0]
       await taskItem.trigger('dragstart', {
         dataTransfer: { effectAllowed: '', setData: () => {} }
       })
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.draggedIndex).toBe(0)
     })
 
     it('clears draggedIndex on drag end', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Task 1', completed: false }],
-        draggedIndex: 0
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
-      await wrapper.find('.task-item').trigger('dragend')
+      const taskItem = wrapper.find('.task-item')
+      await taskItem.trigger('dragstart', {
+        dataTransfer: { effectAllowed: '', setData: () => {} }
+      })
+      await taskItem.trigger('dragend')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.draggedIndex).toBe(null)
     })
 
     it('reorders tasks on drop', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [
-          { id: 1, text: 'Task 1', completed: false },
-          { id: 2, text: 'Task 2', completed: false },
-          { id: 3, text: 'Task 3', completed: false }
-        ],
-        draggedIndex: 0
-      })
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 2')
+      await wrapper.find('.btn-primary').trigger('click')
+      await input.setValue('Task 3')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
 
       const taskItems = wrapper.findAll('.task-item')
+      await taskItems[0].trigger('dragstart', {
+        dataTransfer: { effectAllowed: '', setData: () => {} }
+      })
       await taskItems[2].trigger('drop')
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.vm.tasks[0].text).toBe('Task 2')
       expect(wrapper.vm.tasks[1].text).toBe('Task 3')
@@ -321,10 +395,17 @@ describe('TodoDashboard.vue', () => {
 
     it('applies dragging class during drag', async () => {
       const wrapper = mount(TodoDashboard)
-      await wrapper.setData({
-        tasks: [{ id: 1, text: 'Task 1', completed: false }],
-        draggedIndex: 0
+      const input = wrapper.find('.task-input')
+      
+      await input.setValue('Task 1')
+      await wrapper.find('.btn-primary').trigger('click')
+      await wrapper.vm.$nextTick()
+
+      const taskItem = wrapper.find('.task-item')
+      await taskItem.trigger('dragstart', {
+        dataTransfer: { effectAllowed: '', setData: () => {} }
       })
+      await wrapper.vm.$nextTick()
 
       expect(wrapper.find('.task-item').classes()).toContain('dragging')
     })

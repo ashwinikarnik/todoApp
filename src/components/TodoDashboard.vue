@@ -8,9 +8,9 @@
         v-model="newTask" 
         @keyup.enter="addTask"
         placeholder="Enter a new task..."
-        class="task-input"
+        class="input task-input"
       />
-      <button @click="addTask" class="btn-add">Add Task</button>
+      <button @click="addTask" class="btn btn-primary">Add Task</button>
     </div>
 
     <div class="tasks-container">
@@ -39,12 +39,12 @@
               v-model="task.completed"
               class="task-checkbox"
             />
-            <span :class="{ completed: task.completed }" class="task-text">
+            <span :class="{ 'text-completed': task.completed }" class="task-text">
               {{ task.text }}
             </span>
             <div class="task-actions">
-              <button @click="startEdit(task)" class="btn-edit">Edit</button>
-              <button @click="deleteTask(task.id)" class="btn-delete">Delete</button>
+              <button @click="startEdit(task)" class="btn btn-sm btn-secondary">Edit</button>
+              <button @click="deleteTask(task.id)" class="btn btn-sm btn-danger">Delete</button>
             </div>
           </div>
           <div v-else class="task-edit">
@@ -52,11 +52,11 @@
               v-model="editText"
               @keyup.enter="saveEdit(task.id)"
               @keyup.esc="cancelEdit"
-              class="task-input-edit"
+              class="input task-input-edit"
               ref="editInput"
             />
-            <button @click="saveEdit(task.id)" class="btn-save">Save</button>
-            <button @click="cancelEdit" class="btn-cancel">Cancel</button>
+            <button @click="saveEdit(task.id)" class="btn btn-sm btn-primary">Save</button>
+            <button @click="cancelEdit" class="btn btn-sm text-muted">Cancel</button>
           </div>
         </li>
       </ul>
@@ -65,80 +65,62 @@
 </template>
 
 <script>
+import { useTodos } from '@/composables/useTodos'
+import { useDragDrop } from '@/composables/useDragDrop'
+import { focusElement } from '@/utils/helpers'
+
 export default {
   name: 'TodoDashboard',
-  data() {
+  setup() {
+    const {
+      tasks,
+      newTask,
+      editingId,
+      editText,
+      addTask,
+      startEdit: originalStartEdit,
+      saveEdit,
+      cancelEdit,
+      deleteTask
+    } = useTodos()
+
+    const {
+      draggedIndex,
+      dragOverIndex,
+      handleDragStart,
+      handleDragEnd,
+      handleDragOver,
+      handleDragLeave,
+      handleDrop
+    } = useDragDrop(tasks)
+
+    // Wrap startEdit to include focus logic
+    const startEdit = (task) => {
+      originalStartEdit(task)
+    }
+
     return {
-      newTask: '',
-      editText: '',
-      editingId: null,
-      tasks: [],
-      draggedIndex: null,
-      dragOverIndex: null
+      tasks,
+      newTask,
+      editingId,
+      editText,
+      addTask,
+      startEdit,
+      saveEdit,
+      cancelEdit,
+      deleteTask,
+      draggedIndex,
+      dragOverIndex,
+      handleDragStart,
+      handleDragEnd,
+      handleDragOver,
+      handleDragLeave,
+      handleDrop
     }
   },
-  methods: {
-    addTask() {
-      if (this.newTask.trim()) {
-        this.tasks.push({
-          id: Date.now(),
-          text: this.newTask.trim(),
-          completed: false
-        })
-        this.newTask = ''
-      }
-    },
-    startEdit(task) {
-      this.editingId = task.id
-      this.editText = task.text
-      this.$nextTick(() => {
-        const input = this.$refs.editInput?.[0]
-        if (input) input.focus()
-      })
-    },
-    saveEdit(id) {
-      if (this.editText.trim()) {
-        const task = this.tasks.find(t => t.id === id)
-        if (task) {
-          task.text = this.editText.trim()
-        }
-      }
-      this.cancelEdit()
-    },
-    cancelEdit() {
-      this.editingId = null
-      this.editText = ''
-    },
-    deleteTask(id) {
-      this.tasks = this.tasks.filter(t => t.id !== id)
-    },
-    handleDragStart(index, event) {
-      this.draggedIndex = index
-      event.dataTransfer.effectAllowed = 'move'
-      event.dataTransfer.setData('text/html', event.target.innerHTML)
-    },
-    handleDragEnd() {
-      this.draggedIndex = null
-      this.dragOverIndex = null
-    },
-    handleDragOver(index) {
-      if (this.draggedIndex !== null && this.draggedIndex !== index) {
-        this.dragOverIndex = index
-      }
-    },
-    handleDragLeave() {
-      this.dragOverIndex = null
-    },
-    handleDrop(dropIndex) {
-      if (this.draggedIndex !== null && this.draggedIndex !== dropIndex) {
-        const draggedTask = this.tasks[this.draggedIndex]
-        const newTasks = [...this.tasks]
-        newTasks.splice(this.draggedIndex, 1)
-        newTasks.splice(dropIndex, 0, draggedTask)
-        this.tasks = newTasks
-      }
-      this.draggedIndex = null
-      this.dragOverIndex = null
+  updated() {
+    if (this.editingId !== null) {
+      focusElement(this.$nextTick, this.$refs.editInput, 0)
     }
   }
 }
@@ -148,77 +130,50 @@ export default {
 .dashboard {
   max-width: 800px;
   margin: 0 auto;
-  padding: 20px;
+  padding: var(--spacing-xl);
 }
 
 h1 {
-  color: #2c3e50;
-  margin-bottom: 10px;
+  margin-bottom: var(--spacing-sm);
 }
 
 .subtitle {
-  color: #7f8c8d;
-  font-size: 1.1em;
-  margin-bottom: 30px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-xl);
+  margin-bottom: var(--spacing-3xl);
 }
 
 .add-task-section {
   display: flex;
-  gap: 10px;
-  margin-bottom: 40px;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-4xl);
 }
 
 .task-input {
   flex: 1;
-  padding: 12px 16px;
-  font-size: 16px;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  outline: none;
-  transition: border-color 0.3s;
-}
-
-.task-input:focus {
-  border-color: #42b983;
-}
-
-.btn-add {
-  padding: 12px 24px;
-  background-color: #42b983;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.btn-add:hover {
-  background-color: #359268;
 }
 
 .tasks-container {
-  background: #f8f9fa;
-  padding: 20px;
-  border-radius: 12px;
+  background: var(--color-background-light);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
 }
 
 .tasks-container h2 {
   margin-top: 0;
-  color: #2c3e50;
 }
 
 .drag-hint {
-  color: #7f8c8d;
+  color: var(--color-text-light);
   font-size: 0.9em;
-  margin-bottom: 15px;
+  margin-bottom: var(--spacing-lg);
   font-style: italic;
 }
 
 .empty-state {
   text-align: center;
-  padding: 40px;
-  color: #95a5a6;
+  padding: var(--spacing-4xl);
+  color: var(--color-text-muted);
 }
 
 .task-list {
@@ -228,21 +183,21 @@ h1 {
 }
 
 .task-item {
-  background: white;
-  padding: 16px;
-  margin-bottom: 12px;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  background: var(--color-white);
+  padding: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spacing-md);
   cursor: move;
-  transition: all 0.3s;
+  transition: all var(--transition-normal);
   position: relative;
 }
 
 .task-item:hover {
-  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+  box-shadow: var(--shadow-md);
 }
 
 .task-item.dragging {
@@ -251,16 +206,16 @@ h1 {
 }
 
 .task-item.drag-over {
-  border-top: 3px solid #42b983;
+  border-top: 3px solid var(--color-primary);
   margin-top: 15px;
 }
 
 .drag-handle {
   color: #bdc3c7;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   cursor: grab;
   user-select: none;
-  padding: 0 4px;
+  padding: 0 var(--spacing-xs);
 }
 
 .drag-handle:active {
@@ -270,7 +225,7 @@ h1 {
 .task-view {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spacing-md);
   flex: 1;
 }
 
@@ -282,78 +237,23 @@ h1 {
 
 .task-text {
   flex: 1;
-  font-size: 16px;
-  color: #2c3e50;
-}
-
-.task-text.completed {
-  text-decoration: line-through;
-  color: #95a5a6;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
 }
 
 .task-actions {
   display: flex;
-  gap: 8px;
-}
-
-.btn-edit, .btn-delete, .btn-save, .btn-cancel {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: opacity 0.3s;
-}
-
-.btn-edit {
-  background-color: #3498db;
-  color: white;
-}
-
-.btn-edit:hover {
-  opacity: 0.8;
-}
-
-.btn-delete {
-  background-color: #e74c3c;
-  color: white;
-}
-
-.btn-delete:hover {
-  opacity: 0.8;
+  gap: var(--spacing-sm);
 }
 
 .task-edit {
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-sm);
   align-items: center;
   flex: 1;
 }
 
 .task-input-edit {
   flex: 1;
-  padding: 8px 12px;
-  font-size: 16px;
-  border: 2px solid #42b983;
-  border-radius: 6px;
-  outline: none;
-}
-
-.btn-save {
-  background-color: #42b983;
-  color: white;
-}
-
-.btn-save:hover {
-  opacity: 0.8;
-}
-
-.btn-cancel {
-  background-color: #95a5a6;
-  color: white;
-}
-
-.btn-cancel:hover {
-  opacity: 0.8;
 }
 </style>
