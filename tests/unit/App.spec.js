@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '@/App.vue'
 import AsuHeader from '@/components/AsuHeader.vue'
+import AsuFooter from '@/components/AsuFooter.vue'
 import TodoDashboard from '@/components/TodoDashboard.vue'
 
 describe('App.vue', () => {
@@ -14,6 +15,15 @@ describe('App.vue', () => {
     expect(wrapper.findComponent(AsuHeader).exists()).toBe(true)
   })
 
+  it('renders AsuFooter component', () => {
+    const wrapper = mount(App, {
+      global: {
+        plugins: [createPinia()]
+      }
+    })
+    expect(wrapper.findComponent(AsuFooter).exists()).toBe(true)
+  })
+
   it('renders TodoDashboard component', () => {
     const wrapper = mount(App, {
       global: {
@@ -23,13 +33,13 @@ describe('App.vue', () => {
     expect(wrapper.findComponent(TodoDashboard).exists()).toBe(true)
   })
 
-  it('applies correct styling to app', () => {
+  it('has proper layout structure', () => {
     const wrapper = mount(App, {
       global: {
         plugins: [createPinia()]
       }
     })
-    const app = wrapper.element
-    expect(app).toBeTruthy()
+    expect(wrapper.find('.app-wrapper').exists()).toBe(true)
+    expect(wrapper.find('.app-main').exists()).toBe(true)
   })
 })

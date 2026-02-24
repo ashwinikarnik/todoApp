@@ -3,11 +3,11 @@
     <div class="asu-header-container">
       <div class="asu-logo-section">
         <a href="https://www.asu.edu" target="_blank" rel="noopener" class="asu-logo-link">
-          <svg class="asu-logo" viewBox="0 0 400 100" xmlns="http://www.w3.org/2000/svg">
-            <text x="10" y="60" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#8C1D40">
-              Arizona State University
-            </text>
-          </svg>
+          <img 
+            src="https://www.asu.edu/asuthemes/5.0/assets/arizona-state-university-logo.png" 
+            alt="Arizona State University" 
+            class="asu-logo"
+          />
         </a>
       </div>
       <nav class="asu-nav">
@@ -51,8 +51,8 @@ export default {
 
 <style scoped>
 .asu-header {
-  background-color: #8C1D40;
-  color: #ffffff;
+  background-color: #FFC627;
+  color: #191919;
   padding: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   position: sticky;
@@ -79,8 +79,9 @@ export default {
 }
 
 .asu-logo {
-  height: 40px;
+  height: 48px;
   width: auto;
+  display: block;
 }
 
 .asu-nav {
@@ -103,7 +104,7 @@ export default {
 }
 
 .asu-nav-link {
-  color: #ffffff;
+  color: #191919;
   text-decoration: none;
   font-size: 15px;
   font-weight: 500;
@@ -114,17 +115,17 @@ export default {
 }
 
 .asu-nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(0, 0, 0, 0.1);
 }
 
 .asu-nav-link-primary {
-  background-color: #FFC627;
-  color: #191919;
+  background-color: #8C1D40;
+  color: #ffffff;
   font-weight: 600;
 }
 
 .asu-nav-link-primary:hover {
-  background-color: #FFD255;
+  background-color: #6B1530;
 }
 
 @media (max-width: 768px) {
@@ -132,6 +133,10 @@ export default {
     flex-direction: column;
     gap: var(--spacing-md);
     padding: var(--spacing-md);
+  }
+
+  .asu-logo {
+    height: 40px;
   }
 
   .asu-nav {
